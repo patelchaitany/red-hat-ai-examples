@@ -1,16 +1,17 @@
 metadata:
   title: "Getting started with the Feature Store in RHOAI"
   description: >-
-    Enable the Feature Store (based on Feast), deploy a feature store in a
-    project, read online and historical features from a workbench, query the
-    feature server metrics through the OpenShift Thanos Querier, and track the
-    features of a model with MLflow.
+    Enable the Feature Store (based on Feast), deploy a feature store backed by
+    PostgreSQL in a project, read online and historical features from a
+    workbench, define a feature view and a feature service with the SDK, query
+    the feature server metrics through the OpenShift Thanos Querier, and track
+    the features of a model with MLflow.
   status: community
 
   duration_estimate:
-    setup: "20 minutes"
-    execution: "60 minutes"
-    total: "80 minutes"
+    setup: "30 minutes"
+    execution: "75 minutes"
+    total: "105 minutes"
 
   complexity: beginner
 

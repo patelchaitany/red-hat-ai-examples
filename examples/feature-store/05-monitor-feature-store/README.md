@@ -1,7 +1,7 @@
-# Step 4: Monitor the feature store
+# Step 5: Monitor the feature store
 
-[← Step 3: Use the Feature Store API](../03-use-feature-store-api/README.md) ·
-[Step 5: Track features with MLflow →](../05-track-features-with-mlflow/README.md) ·
+[← Step 4: Create a feature view and a feature service](../04-create-feature-view-and-service/README.md) ·
+[Step 6: Track features with MLflow →](../06-track-features-with-mlflow/README.md) ·
 [Guide index](../README.md)
 
 This step needs a **cluster admin** to turn on monitoring and grant access.
@@ -9,9 +9,8 @@ After that, any user with that access can run the query.
 
 ## Overview
 
-The online feature server from Step 2 exposes Prometheus metrics, because
-`metrics: true` is set in
-[feature-store.yaml](../02-set-up-feature-store/feature-store.yaml). The Feast
+The online feature server from Step 2 exposes Prometheus metrics, because you
+turned on **Prometheus metrics** for the online store (`metrics: true`). The Feast
 operator also created a `ServiceMonitor` and a `NetworkPolicy` for OpenShift
 monitoring, so you do not need to configure the scrape yourself.
 
@@ -30,7 +29,7 @@ Feature server (feast-demo-online)  →  OpenShift user workload monitoring  →
 
 ## Procedure
 
-Run the commands from `examples/feature-store/04-monitor-feature-store/`.
+Run the commands from `examples/feature-store/05-monitor-feature-store/`.
 
 ### 1. Enable monitoring for user projects (cluster admin)
 
@@ -116,5 +115,5 @@ up{namespace="feature-store-demo", job="feast-demo-online"}
 
 ## Next steps
 
-Continue with [Step 5: Track features with MLflow](../05-track-features-with-mlflow/README.md).
+Continue with [Step 6: Track features with MLflow](../06-track-features-with-mlflow/README.md).
 To stop here and remove everything, see [Clean up](../README.md#clean-up).

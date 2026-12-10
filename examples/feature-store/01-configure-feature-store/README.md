@@ -11,6 +11,10 @@ Steps 2 and 3 without cluster-wide access.
 
 ### What a feature store does
 
+**Serving data for production AI.** Feast is an open source feature store that
+delivers structured data to AI and LLM applications at high scale during
+training and inference. The Feature Store in RHOAI is based on Feast.
+
 A *feature* is an input value for a model, for example "a driver's acceptance
 rate over the last hour". Without a feature store, each team computes features
 in its own training code and again in its own serving code. The two versions
@@ -32,51 +36,64 @@ hurting model quality.
 
 ### How the Feature Store runs in RHOAI
 
-```text
-RHOAI admin                                  RHOAI user (project admin)
-    │ enables the component (this step)          │ creates a FeatureStore (Step 2)
-    ▼                                            ▼
-Feast operator ─────── reconciles ───────► FeatureStore custom resource
-(redhat-ods-applications)                      │
-                                               ▼  in the user's project
-                              ┌──────────────────────────────────────┐
-                              │ pod feast-<name>                     │
-                              │  ├─ registry server  (definitions)   │
-                              │  ├─ online server    (latest values) │
-                              │  └─ offline server   (training data) │
-                              └──────────────────────────────────────┘
-                                   │                       │
-                client config ConfigMap            label feature-store-ui
-                (feast-<name>-client)               │
-                                   ▼                       ▼
-                     Workbench (Step 3)      Dashboard Feature store pages
+```mermaid
+flowchart TB
+    admin["RHOAI admin"] -- "enables the component (Step 1)" --> operator["Feast operator<br/>in redhat-ods-applications"]
+    user["RHOAI user with project admin"] -- "creates a FeatureStore (Step 2)" --> cr["FeatureStore resource<br/>in the user's project"]
+    operator -- reconciles --> cr
+    cr --> pod
+
+    subgraph pod["Feature store pod"]
+        registry["Registry server<br/>definitions"]
+        online["Online server<br/>latest values"]
+        offline["Offline server<br/>training data"]
+    end
+
+    registry --> registrydb[("Registry database<br/>PostgreSQL")]
+    online --> onlinedb[("Online store<br/>PostgreSQL or Redis")]
+    offline --> data[("Your existing data<br/>files, S3, or a data warehouse")]
+
+    pod -- "client configuration" --> workbench["Workbench (Steps 3 and 4)"]
+    pod -- "label feature-store-ui" --> dashboard["Dashboard Feature store pages"]
 ```
 
 | Part | What it does |
 | --- | --- |
-| Feast operator | Watches `FeatureStore` resources and creates the pods, services, client config, and network policies for each one. |
-| Registry server | Stores the feature definitions: entities, data sources, feature views, feature services. |
+| Feast operator | Watches `FeatureStore` resources and creates the pods, services, client configuration, and network policies for each one. |
+| Registry server | Stores the feature definitions: entities, data sources, feature views, and feature services. |
 | Online server | Returns the latest feature values for given entity keys over HTTPS. |
-| Offline server | Builds training datasets with point-in-time correct joins over Apache Arrow Flight. |
-| Client config | A `feature_store.yaml` that points the Python SDK at the three servers. RHOAI mounts it into workbenches. |
+| Offline server | Builds training datasets with point-in-time correct joins over Apache Arrow Flight. It reads the data where it already is. |
+| Client configuration | A `feature_store.yaml` that points the Python SDK at the three servers. RHOAI mounts it into workbenches. |
 
 ### Choosing where the data is stored
 
-Each server needs storage. The table shows what this guide uses and what to
-consider for production. Check the RHOAI documentation for the stores that are
-supported in your release.
+The registry and the online store each need a database. The table shows what
+this guide uses and what to consider for production. Check the RHOAI
+documentation for the stores that are supported in your release.
 
-| Store | This guide (Step 2) | Typical production choice |
-| --- | --- | --- |
-| Registry | File in the pod | `sql` registry on PostgreSQL, so definitions survive pod restarts and can be shared |
-| Online store | SQLite file in the pod | PostgreSQL or Redis |
-| Offline store | Parquet files read with Dask | Files on S3-compatible storage (`dask` or `duckdb`), or a data warehouse |
+| Store | What it keeps | This guide (Step 2) | Typical production choice |
+| --- | --- | --- | --- |
+| Registry | The feature definitions | `sql` registry on PostgreSQL | A PostgreSQL database that you back up |
+| Online store | The latest value of each feature | PostgreSQL | PostgreSQL or Redis |
+| Offline store | The history of the feature data | A sample Parquet file that the feature store creates | The data that you already have |
+
+The **offline store is not new infrastructure**. It is the data that your
+teams already collect, such as Parquet files on S3-compatible storage or tables
+in a data warehouse. Feast reads that data where it is, to build training data
+and to load the latest values into the online store. You do not copy your data
+into the feature store. You tell Feast where the data is and which store type
+reads it, for example `file`, `duckdb`, `spark`, `trino`, `snowflake.offline`,
+or `bigquery`.
+
+In this guide, the PostgreSQL database for the registry and the online store
+runs in the project, next to the feature store. It is for learning only. In
+production, use a database that you operate and back up.
 
 How to choose the **online store**:
 
 | Online store | Choose it when |
 | --- | --- |
-| SQLite (default) | You are learning or testing. One pod, data lives in the pod's storage. Not for production. |
+| SQLite (default) | You only try things out. The data lives in the pod's storage. Not for production. |
 | PostgreSQL | You already run PostgreSQL and need moderate request rates. Simple to operate and back up. |
 | Redis | You need the lowest latency or very high request rates. Data is kept in memory. |
 
@@ -92,7 +109,8 @@ oc explain featurestore.spec.services.onlineStore.persistence.store.type
 
 You need:
 
-- Red Hat OpenShift AI 3.6 installed on OpenShift;
+- Red Hat OpenShift AI 3.7 installed on OpenShift (this guide was tested with
+  3.7.0-ea.1);
 - an `oc` client matching your OpenShift version, logged in to the cluster;
 - an RHOAI admin account with permission to manage the `DataScienceCluster`
   and the dashboard configuration.
@@ -124,28 +142,13 @@ oc patch datasciencecluster default-dsc --type=merge \
 The Feature Store and the Data Registry share the `data` section but have
 separate management states. Changing one does not change the other.
 
-### Show the Feature Store in the dashboard
-
-The dashboard hides the Feature Store pages when `disableFeatureStore` is
-`true` in the dashboard configuration. Check it:
-
-```bash
-oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
-  -o jsonpath='{.spec.dashboardConfig.disableFeatureStore}{"\n"}'
-```
-
-An empty result or `false` means the pages are shown. If it prints `true`,
-turn the pages on:
-
-```bash
-oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
-  --type=merge -p '{"spec":{"dashboardConfig":{"disableFeatureStore":false}}}'
-```
+The **Develop & train → Feature store** pages are shown in the dashboard by
+default.
 
 ### Show the page that creates feature stores
 
-In Step 2 you can create the feature store in the dashboard or with `oc`. The
-dashboard page is off by default. To use it, turn it on:
+In Step 2 you create the feature store in the dashboard. The dashboard page
+for this is off by default. Turn it on:
 
 ```bash
 oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
@@ -153,7 +156,8 @@ oc patch odhdashboardconfig odh-dashboard-config -n redhat-ods-applications \
 ```
 
 Reload the dashboard. **Settings → Environment setup → Feature stores** is now in
-the menu. Skip this if you use `oc` in Step 2.
+the menu. Skip this if you create the feature store
+[with `oc`](../02-set-up-feature-store/create-with-oc.md) instead.
 
 ## Verification
 
@@ -168,10 +172,10 @@ oc get deployment feast-operator-controller-manager -n redhat-ods-applications
 The deployment shows `1/1` ready.
 
 In the RHOAI dashboard, open **Develop & train → Feature store**. The
-**Overview** page loads. Its counts stay at zero until you finish Step 2; the
-screenshot below was taken after Step 2.
+**Overview** page loads and shows **No feature stores**, because you create the
+first one in Step 2.
 
-![Feature store overview page with the Develop & train and Feature store menu items highlighted](images/feature-store-overview.png)
+![Feature store overview page showing No feature stores, with the Develop & train and Feature store menu items highlighted](images/feature-store-overview.png)
 
 If the menu entry is missing, check the operator and its events from a
 **cluster-admin terminal**:

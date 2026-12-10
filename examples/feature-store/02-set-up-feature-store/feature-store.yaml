@@ -16,10 +16,20 @@ spec:
     runFeastApplyOnInit: true
     registry:
       local:
+        persistence:
+          store:
+            type: sql
+            secretRef:
+              name: feast-data-stores
         server:
           grpc: true
           restAPI: true
     onlineStore:
+      persistence:
+        store:
+          type: postgres
+          secretRef:
+            name: feast-data-stores
       server:
         metrics: true
     offlineStore:

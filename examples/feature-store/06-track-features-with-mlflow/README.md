@@ -1,6 +1,6 @@
-# Step 5: Track features with MLflow
+# Step 6: Track features with MLflow
 
-[← Step 4: Monitor the feature store](../04-monitor-feature-store/README.md) ·
+[← Step 5: Monitor the feature store](../05-monitor-feature-store/README.md) ·
 [Guide index](../README.md)
 
 This step needs a **cluster admin** to create the MLflow server. The rest uses
@@ -42,7 +42,7 @@ run works as before and records nothing.
 
 ## Procedure
 
-Run the commands from `examples/feature-store/05-track-features-with-mlflow/`.
+Run the commands from `examples/feature-store/06-track-features-with-mlflow/`.
 
 ### 1. Create the MLflow server (cluster admin)
 
@@ -88,7 +88,8 @@ production, use PostgreSQL and S3-compatible storage.
 
 The dashboard wizard from Step 2 has no MLflow settings, so use `oc` for this
 change, even if you created the feature store in the dashboard.
-[feature-store.yaml](feature-store.yaml) is the file from Step 2 with one
+[feature-store.yaml](feature-store.yaml) is the
+[file from Step 2](../02-set-up-feature-store/feature-store.yaml) with one
 section added:
 
 ```yaml
@@ -118,14 +119,10 @@ If you created the feature store in the dashboard, `oc apply` warns that an
 annotation is missing. It adds the annotation by itself, so you can ignore the
 warning.
 
-The pod restarts, which clears the demo online store. Load the values again. A
-job name can be used only once, so choose a new one if this name exists:
-
-```bash
-oc create job --from=cronjob/feast-demo feast-demo-materialize-mlflow -n feature-store-demo
-oc wait job/feast-demo-materialize-mlflow -n feature-store-demo \
-  --for=condition=complete --timeout=5m
-```
+The pod restarts. The registry and the online values stay, because they are
+in PostgreSQL. The restart removes the objects that you created in
+[Step 4](../04-create-feature-view-and-service/README.md); this step does not
+use them.
 
 The client configuration in the workbench updates by itself after a minute or
 two. You do not need to restart the workbench. To check it:
@@ -140,9 +137,9 @@ oc exec -n feature-store-demo feast-workbench-0 -c feast-workbench -- \
 1. In JupyterLab, upload
    [Track_Features_With_MLflow.ipynb](Track_Features_With_MLflow.ipynb) and open
    it, as in [Step 3](../03-use-feature-store-api/README.md#2-upload-and-run-the-notebook).
-2. In the first code cell, set `FEAST_VERSION` to the Feast version of your
-   feature store server.
-3. Click **Run → Run All Cells**.
+2. Click **Run → Run All Cells**. The first code cell prints the versions of
+   the packages that the notebook uses. All of them are in the **Jupyter | Data
+   Science** image.
 
 The notebook prints links to the runs. They use an address inside the cluster,
 so they do not open in your browser. Use the dashboard instead, as shown below.
@@ -197,15 +194,14 @@ screenshots show where to click and what to look for.
 | Problem | Fix |
 | --- | --- |
 | `MLflow is on: False` | The workbench has the old client configuration. Wait a minute or two, check it with the `grep` command in [step 2](#2-turn-on-mlflow-in-the-feature-store), and restart the kernel. |
-| An error about the `kubernetes` package | Install `mlflow[kubernetes]`, as in the first code cell, and restart the kernel. |
+| An error about the `kubernetes` package | The workbench does not use the **Jupyter \| Data Science** image. Install `mlflow[kubernetes]` with `%pip install` and restart the kernel. |
 | Sign-in or permission errors from MLflow | RHOAI sets `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_AUTH`, and `MLFLOW_K8S_INTEGRATION` in the workbench and gives it access through the role binding `feast-workbench-mlflow`. Check them with `oc exec -n feature-store-demo feast-workbench-0 -c feast-workbench -- env` and `oc get rolebinding -n feature-store-demo`. |
 | An error about missing `val_to_add` | The demo feature services need the request values `val_to_add` and `val_to_add_2` in every row. |
-| Online values or predictions are empty | The feature store pod restarted. Run the materialization job again with a new name. |
+| Online values or predictions are empty | Run the materialization job from [Step 2](../02-set-up-feature-store/README.md) again with a new job name. |
 | The MLflow server is not `Available` | Look at its status: `oc describe mlflow mlflow`. |
 
-`pip` warnings about `opentelemetry`, and MLflow warnings that `artifact_path`
-is deprecated or that there are no artifacts at path `model`, do not affect this
-notebook.
+MLflow warnings that `artifact_path` is deprecated or that there are no
+artifacts at path `model` do not affect this notebook.
 
 ## Clean up
 

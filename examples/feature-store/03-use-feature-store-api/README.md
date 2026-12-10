@@ -1,7 +1,7 @@
-# Step 3: Use the Feature Store API
+# Step 3: Create a workbench and use the Feature Store API
 
 [← Step 2: Set up a feature store](../02-set-up-feature-store/README.md) ·
-[Step 4: Monitor the feature store →](../04-monitor-feature-store/README.md) ·
+[Step 4: Create a feature view and a feature service →](../04-create-feature-view-and-service/README.md) ·
 [Guide index](../README.md)
 
 This step uses the same **RHOAI user** with project `admin` permissions as
@@ -11,7 +11,8 @@ Step 2.
 
 You create a workbench connected to the feature store and run the notebook
 [Feature_Store_API_Walkthrough.ipynb](Feature_Store_API_Walkthrough.ipynb).
-It shows the three ways applications read features:
+The workbench uses the **Jupyter | Data Science** image, which already includes
+the Feast SDK. The notebook shows the three ways applications read features:
 
 | Read | Used for | API |
 | --- | --- | --- |
@@ -47,11 +48,21 @@ The red outlines in the screenshots show where to click.
 
    ![Workbenches tab of the Feature Store Demo project with the Create workbench button highlighted](images/create-workbench-button.png)
 
-2. Enter the name `feast-workbench`. For **Image selection**, choose a Jupyter
-   CPU image with Python 3.12, for example **Jupyter | CPU | Python 3.12**, and
-   select the version for your RHOAI release in **Version selection**.
+2. Enter the name `feast-workbench`. For **Image selection**, choose
+   **Jupyter | Data Science | CPU | Python 3.12**, and keep the newest version
+   in **Version selection**.
 
-   ![Create workbench form with the Name, Image selection, and Version selection fields highlighted](images/workbench-name-image.png)
+   ![Create workbench form with the Name and Image selection fields highlighted](images/workbench-name-image.png)
+
+   The image includes the Feast SDK with its MLflow integration, the MLflow
+   client, pandas, and scikit-learn, so the notebooks in this guide need no
+   `pip install`. RHOAI 3.7 marks this image as deprecated, but you can still
+   use it.
+
+   > **Note:** This guide was tested on RHOAI 3.7.0-ea.1 with version 3.5 of the
+   > image, which has Feast SDK 0.64.0. The feature store server runs Feast
+   > 0.68. Older SDK versions work with newer servers for the calls in this
+   > guide.
 
 3. Scroll down to **Connected feature stores** and click **Select feature
    stores**.
@@ -82,15 +93,7 @@ The red outlines in the screenshots show where to click.
 
    ![JupyterLab file browser with the Upload button and the uploaded notebook highlighted](images/upload-notebook.png)
 
-2. In the first code cell, set `FEAST_VERSION` to the Feast version of your
-   feature store server. The default, `0.66.0`, is the version in RHOAI 3.6.
-   To check it:
-
-   ```bash
-   oc exec -n feature-store-demo deploy/feast-demo -c online -- feast version
-   ```
-
-3. Click **Run → Run All Cells**.
+2. Click **Run → Run All Cells**.
 
    ![JupyterLab Run menu with Run All Cells highlighted](images/run-all-cells.png)
 
@@ -128,13 +131,11 @@ workbenches** now lists `feast-workbench` in `feature-store-demo`:
 | --- | --- |
 | `FileNotFoundError` for the config file | The feature store is not connected. Edit the workbench, select **demo** under **Connected feature stores**, and restart it. List the mounted files with `ls /opt/app-root/src/feast-config/`. |
 | `demo` is not in the **Select feature stores** list | Check that the `FeatureStore` has the label `feature-store-ui: enabled` and is `Ready`. |
-| Online values are `None` | The feature store pod may have restarted, which clears the demo data. Run the materialization job from [Step 2](../02-set-up-feature-store/README.md#4-load-the-latest-values-into-the-online-store) again with a new job name, such as `feast-demo-materialize-2`. |
-| Errors that mention protobuf, gRPC, or unknown fields | The SDK and server versions differ. Install the server's version and restart the kernel. |
+| Online values are `None` | The online store has no values yet. Run the materialization job from [Step 2](../02-set-up-feature-store/README.md#6-load-the-latest-values-into-the-online-store), or run it again with a new job name, such as `feast-demo-materialize-2`. |
+| Errors that mention protobuf, gRPC, or unknown fields | The SDK and server versions differ too much. Check the server version with `oc exec -n feature-store-demo deploy/feast-demo -c online -- feast version`, install that version with `%pip install "feast==<version>"`, and restart the kernel. |
 | The workbench stays in `Starting` | Look at the pod events: `oc get events -n feature-store-demo --sort-by='.lastTimestamp'`. |
-
-`pip` can print warnings about `opentelemetry` package versions when it
-installs Feast. They do not affect this notebook.
 
 ## Next steps
 
-Continue with [Step 4: Monitor the feature store](../04-monitor-feature-store/README.md).
+Continue with
+[Step 4: Create a feature view and a feature service](../04-create-feature-view-and-service/README.md).

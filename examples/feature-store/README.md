@@ -2,38 +2,44 @@
 
 ## Overview
 
-The Feature Store in Red Hat OpenShift AI (RHOAI) is based on the open source
-[Feast](https://feast.dev) project. It gives your team one place to define
-machine learning features and serves the same feature values to model training
-and to online inference. This avoids training/serving skew, gives models
-low-latency access to the latest values, and builds point-in-time correct
-training data.
+**Serving data for production AI.** [Feast](https://feast.dev) is an open
+source feature store that delivers structured data to AI and LLM applications
+at high scale during training and inference.
 
-This walkthrough enables the Feature Store, deploys a small feature store in a
+The Feature Store in Red Hat OpenShift AI (RHOAI) is based on Feast. It gives
+your team one place to define machine learning features and serves the same
+feature values to model training and to online inference. This avoids
+training/serving skew, gives models low-latency access to the latest values,
+and builds point-in-time correct training data.
+
+This walkthrough enables the Feature Store, deploys a feature store in a
 project with the Feast demo data (hourly driver statistics), reads features
-from a workbench with the Python SDK and the REST API, queries the feature
-server metrics through the OpenShift Thanos Querier, and records which features
-a model was trained on with MLflow.
+from a workbench with the Python SDK and the REST API, defines a new feature
+view and feature service with the SDK, queries the feature server metrics
+through the OpenShift Thanos Querier, and records which features a model was
+trained on with MLflow.
 
-It starts simple: every store in Step 2 uses built-in, file-based storage, so
-no external database is needed. Step 1 explains how to choose production
-storage when you are ready.
+The feature store keeps its definitions and the latest feature values in a
+small PostgreSQL database that you deploy in the same project. Step 1 explains
+how to choose production storage.
 
 You can run the guide as a cluster admin or use separate accounts: an **RHOAI
-admin** for Step 1 and for the dashboard option in Step 2, a **cluster admin** to
-enable monitoring in Step 4 and to create the MLflow server in Step 5, and an
-**RHOAI user** with project `admin` for the rest.
+admin** for Step 1 and to create the feature store in the dashboard in Step 2,
+a **cluster admin** to enable monitoring in Step 5 and to create the MLflow
+server in Step 6, and an **RHOAI user** with project `admin` for the rest.
 
 ## Prerequisites
 
-- Red Hat OpenShift AI 3.6.
+- Red Hat OpenShift AI 3.7. This guide was tested with 3.7.0-ea.1.
 - An `oc` client matching your OpenShift version, logged in to the cluster.
-- An RHOAI admin account for Step 1 and for the dashboard option in Step 2.
-- For Steps 4 and 5 only: a cluster admin account to enable monitoring for user
+- An RHOAI admin account for Step 1 and to create the feature store in the
+  dashboard in Step 2. Without one, create it
+  [with `oc`](02-set-up-feature-store/create-with-oc.md).
+- For Steps 5 and 6 only: a cluster admin account to enable monitoring for user
   projects and to create the MLflow server. Both change the whole cluster. Read
-  the warning in [Step 5](05-track-features-with-mlflow/README.md#1-create-the-mlflow-server-cluster-admin)
+  the warning in [Step 6](06-track-features-with-mlflow/README.md#1-create-the-mlflow-server-cluster-admin)
   first.
-- Basic Python knowledge for Steps 3 and 5.
+- Basic Python knowledge for Steps 3, 4, and 6.
 
 ## Setup
 
@@ -46,15 +52,16 @@ cd red-hat-ai-examples/examples/feature-store
 
 ## Usage
 
-Follow the five steps in order. Steps 4 and 5 are optional:
+Follow the six steps in order. Steps 4, 5, and 6 are optional:
 
 | Step | Guide | Outcome | User |
 | --- | --- | --- | --- |
 | 1 | [Configure the Feature Store](01-configure-feature-store/README.md) | Component enabled; storage choices understood | RHOAI admin |
-| 2 | [Set up a feature store](02-set-up-feature-store/README.md) | Feature store created in the dashboard or with `oc`; features visible in the dashboard | RHOAI user (project `admin`) for `oc`; RHOAI admin for the dashboard |
-| 3 | [Use the Feature Store API](03-use-feature-store-api/README.md) | Online, historical, and REST feature reads from a workbench | RHOAI user (project `admin`) |
-| 4 | [Monitor the feature store](04-monitor-feature-store/README.md) | Monitoring enabled; Feast metrics queried through Thanos Querier | Cluster admin |
-| 5 | [Track features with MLflow](05-track-features-with-mlflow/README.md) | Training run, model, and features linked in MLflow | Cluster admin, then RHOAI user (project `admin`) |
+| 2 | [Set up a feature store](02-set-up-feature-store/README.md) | PostgreSQL deployed; feature store created in the dashboard; features visible in the dashboard | RHOAI user (project `admin`) and RHOAI admin for the dashboard, or a project `admin` [with `oc`](02-set-up-feature-store/create-with-oc.md) |
+| 3 | [Create a workbench and use the Feature Store API](03-use-feature-store-api/README.md) | Online, historical, and REST feature reads from a workbench | RHOAI user (project `admin`) |
+| 4 | [Create a feature view and a feature service](04-create-feature-view-and-service/README.md) | Your own definitions registered, materialized, read, and visible in the dashboard | RHOAI user (project `admin`) |
+| 5 | [Monitor the feature store](05-monitor-feature-store/README.md) | Monitoring enabled; Feast metrics queried through Thanos Querier | Cluster admin |
+| 6 | [Track features with MLflow](06-track-features-with-mlflow/README.md) | Training run, model, and features linked in MLflow | Cluster admin, then RHOAI user (project `admin`) |
 
 ## Expected outcomes
 
@@ -62,6 +69,8 @@ Follow the five steps in order. Steps 4 and 5 are optional:
   entity, feature views, and data source.
 - A workbench reads the same feature values through the Python SDK and through
   the online feature server REST API.
+- A feature view and a feature service that you define with the SDK appear in
+  the dashboard, with their lineage.
 - OpenShift monitoring collects the feature server metrics, and a query to the
   Thanos Querier endpoint returns them.
 - The **Develop & train → Experiments** pages show a training run with the
@@ -75,7 +84,8 @@ No GPU is needed.
 | --- | --- |
 | Feature store pod (registry, online, and offline servers) | About 1.5 GiB memory; CPU use is low when idle |
 | Workbench | The `default-profile` hardware profile (2 CPUs, 4 GiB memory) |
-| Storage | 20 GiB for the workbench and 10 GiB for the MLflow server; the feature store uses pod storage in this demo |
+| PostgreSQL pod | 256 MiB memory requested, up to 1 GiB |
+| Storage | 5 GiB for PostgreSQL, 20 GiB for the workbench, and 10 GiB for the MLflow server |
 
 ## Clean up
 
@@ -83,10 +93,11 @@ No GPU is needed.
 oc delete project feature-store-demo
 ```
 
-Deleting the project also removes its ServiceMonitor and NetworkPolicies. The
-cluster-wide setting from Step 4, `enableUserWorkload: true`, stays on until a
-cluster admin changes it. The MLflow server from Step 5 also stays. See
-[its clean up](05-track-features-with-mlflow/README.md#clean-up) before you
+Deleting the project also removes the PostgreSQL database with its volume,
+the ServiceMonitor, and the NetworkPolicies. The cluster-wide setting from
+Step 5, `enableUserWorkload: true`, stays on until a cluster admin changes it.
+The MLflow server from Step 6 also stays. See
+[its clean up](06-track-features-with-mlflow/README.md#clean-up) before you
 delete it, because other projects can use it.
 
 ## References
