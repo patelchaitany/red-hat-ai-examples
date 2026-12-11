@@ -293,6 +293,9 @@ that the facts about driver 1001 are never mixed with those about driver 1002.
 
 The demo has the entity `driver`, identified by `driver_id`. (`__dummy` is
 an internal entity that Feast adds for feature views without an entity.)
+To learn more, see
+[Organizing features by using entities][rh-entities] in the RHOAI
+documentation.
 
 ![Entities page with the demo selector, the Entities menu item, and the driver row highlighted](images/entities.png)
 
@@ -305,6 +308,9 @@ written down.
 The demo has file sources (Parquet files), push sources (for streaming writes),
 and a request source (values sent with each request).
 `driver_hourly_stats_source` is the file with the hourly driver statistics.
+To learn more, see
+[Specifying the data source for features][rh-sources] in the RHOAI
+documentation.
 
 ![Data sources page with the Data sources menu item and the driver_hourly_stats_source row highlighted](images/data-sources.png)
 
@@ -314,6 +320,9 @@ A **feature** is one fact about an entity that helps a model make a
 prediction. For a driver, that can be the number of trips per day or how often
 the driver accepts a trip. If you picture a spreadsheet with one row per
 driver, each column is a feature.
+
+To learn more, see [About feature definitions][rh-features] in the RHOAI
+documentation.
 
 The page lists every feature with its type and the feature view it belongs to,
 for example `avg_daily_trips`:
@@ -325,6 +334,8 @@ for example `avg_daily_trips`:
 A **feature view** is a group of related features that belong together, like
 one labeled sheet in a spreadsheet file. It says which facts are on the sheet,
 whom they describe (the entity), and where they come from (the data source).
+To learn more, see [Creating feature views][rh-views] in the RHOAI
+documentation.
 
 The list shows four feature views. **Batch** feature views read a data source.
 **On demand** feature views compute new values from other features and from
@@ -337,7 +348,7 @@ The **Details** tab shows its data source and entity:
 ![driver_hourly_stats details with its data source and entity, Details tab highlighted](images/feature-view-details.png)
 
 **Materialization** means copying the latest values from the full history to a
-small, fast storage called the *online store*. It is like saving a phone number
+small, fast storage called the [*online store*][rh-online]. It is like saving a phone number
 in your phone: the number is the same, but you get it at once. The saved copy
 does not refresh itself, so you repeat the copy to keep it up to date.
 
@@ -384,7 +395,7 @@ production, plan these parts:
 
 | Topic | What to do |
 | --- | --- |
-| Feature definitions | Keep them in a Git repository and set it in `spec.feastProjectDir.git`, so that the server applies them every time it starts. Definitions that you apply from a workbench are removed when the pod restarts; see [Step 4](../04-create-feature-view-and-service/README.md). |
+| Feature definitions | Keep them in a Git repository and set it in `spec.feastProjectDir.git`, so that the server applies them every time it starts and you review changes like any other code. Applying definitions from a notebook, as in [Step 4](../04-create-feature-view-and-service/README.md), is for learning and trying out ideas. |
 | Offline store | Point it at the data that you already have, for example Parquet files on S3-compatible storage or a data warehouse, with `spec.services.offlineStore.persistence`. |
 | Database | Use a PostgreSQL database that you operate, with backups and TLS (`sslmode: require` or stronger), instead of the demo pod. For the lowest latency, consider Redis for the online store. |
 | Materialization | Set `schedule` and `suspend: false` in `spec.cronJob`, so the CronJob keeps the online store up to date. |
@@ -396,3 +407,9 @@ See the RHOAI documentation for the full set of options.
 
 Continue with
 [Step 3: Create a workbench and use the Feature Store API](../03-use-feature-store-api/README.md).
+
+[rh-entities]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/defining-ml-features_featurestore#about-organizing-features-by-using-entities_featurestore
+[rh-sources]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/defining-ml-features_featurestore#specifying-the-data-source-for-features_featurestore
+[rh-features]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/defining-ml-features_featurestore#about-feature-definitions_featurestore
+[rh-views]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/defining-ml-features_featurestore#creating-feature-views_featurestore
+[rh-online]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/configuring_feature_store#configuring-an-online-store_customizing-your-feature-store-configuration

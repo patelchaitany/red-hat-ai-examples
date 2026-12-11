@@ -120,9 +120,10 @@ annotation is missing. It adds the annotation by itself, so you can ignore the
 warning.
 
 The pod restarts. The registry and the online values stay, because they are
-in PostgreSQL. The restart removes the objects that you created in
-[Step 4](../04-create-feature-view-and-service/README.md); this step does not
-use them.
+in PostgreSQL. When the pod starts, the feature store applies its feature
+repository again and keeps only the definitions that are in it, so the objects
+from [Step 4](../04-create-feature-view-and-service/README.md) are not kept.
+This step does not use them.
 
 The client configuration in the workbench updates by itself after a minute or
 two. You do not need to restart the workbench. To check it:

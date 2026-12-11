@@ -11,9 +11,9 @@ Steps 2 and 3 without cluster-wide access.
 
 ### What a feature store does
 
-**Serving data for production AI.** Feast is an open source feature store that
-delivers structured data to AI and LLM applications at high scale during
-training and inference. The Feature Store in RHOAI is based on Feast.
+The Feature Store in RHOAI is based on Feast, an open source feature store.
+For the full description, see
+[Overview of Feature Store][rh-overview] in the RHOAI documentation.
 
 A *feature* is an input value for a model, for example "a driver's acceptance
 rate over the last hour". Without a feature store, each team computes features
@@ -33,6 +33,21 @@ A feature store fixes this:
 You need one when several models or teams reuse the same features, when online
 inference needs low-latency feature lookups, or when training/serving skew is
 hurting model quality.
+
+In addition to feature serving, Feast also supports generative AI
+applications:
+
+- **Retrieval-augmented generation (RAG).** Feast can store document
+  embeddings next to your features and run vector search, for example with
+  PostgreSQL and pgvector, or with Milvus. An LLM application uses it to find
+  the right context for a question. See
+  [Feast for Generative AI](https://docs.feast.dev/getting-started/genai).
+- **Model Context Protocol (MCP).** The feature server and the registry
+  server can expose Feast as MCP tools. AI agents can then find features and
+  read their values. See
+  [MCP Feature Server](https://docs.feast.dev/reference/feature-servers/mcp-feature-server).
+
+This guide uses only feature serving.
 
 ### How the Feature Store runs in RHOAI
 
@@ -68,14 +83,15 @@ flowchart TB
 ### Choosing where the data is stored
 
 The registry and the online store each need a database. The table shows what
-this guide uses and what to consider for production. Check the RHOAI
-documentation for the stores that are supported in your release.
+this guide uses and what to consider for production. Check the
+[RHOAI documentation][rh-online-choice] for the stores that are supported in
+your release.
 
 | Store | What it keeps | This guide (Step 2) | Typical production choice |
 | --- | --- | --- | --- |
-| Registry | The feature definitions | `sql` registry on PostgreSQL | A PostgreSQL database that you back up |
-| Online store | The latest value of each feature | PostgreSQL | PostgreSQL or Redis |
-| Offline store | The history of the feature data | A sample Parquet file that the feature store creates | The data that you already have |
+| [Registry][rh-registry] | The feature definitions | `sql` registry on PostgreSQL | A PostgreSQL database that you back up |
+| [Online store][rh-online] | The latest value of each feature | PostgreSQL | PostgreSQL or Redis |
+| [Offline store][rh-offline] | The history of the feature data | A sample Parquet file that the feature store creates | The data that you already have |
 
 The **offline store is not new infrastructure**. It is the data that your
 teams already collect, such as Parquet files on S3-compatible storage or tables
@@ -109,8 +125,7 @@ oc explain featurestore.spec.services.onlineStore.persistence.store.type
 
 You need:
 
-- Red Hat OpenShift AI 3.7 installed on OpenShift (this guide was tested with
-  3.7.0-ea.1);
+- Red Hat OpenShift AI 3.6 (GA) installed on OpenShift;
 - an `oc` client matching your OpenShift version, logged in to the cluster;
 - an RHOAI admin account with permission to manage the `DataScienceCluster`
   and the dashboard configuration.
@@ -188,3 +203,9 @@ oc get events -n redhat-ods-applications --sort-by='.lastTimestamp' | grep -i fe
 ## Next steps
 
 Continue with [Step 2: Set up a feature store](../02-set-up-feature-store/README.md).
+
+[rh-overview]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/overview-of-ml-features-and-feature-store.adoc_featurestore#overview-of-feature-store_featurestore
+[rh-registry]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/configuring_feature_store#configuring-the-feature-registry_customizing-your-feature-store-configuration
+[rh-online]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/configuring_feature_store#configuring-an-online-store_customizing-your-feature-store-configuration
+[rh-offline]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/configuring_feature_store#configuring-an-offline-store_customizing-your-feature-store-configuration
+[rh-online-choice]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/configuring_feature_store#online-store-selection-and-tuning-for-feature-store_customizing-your-feature-store-configuration

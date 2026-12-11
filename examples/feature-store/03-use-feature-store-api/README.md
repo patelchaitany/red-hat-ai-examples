@@ -24,7 +24,10 @@ When you connect a feature store to a workbench, RHOAI mounts its client
 configuration at `/opt/app-root/src/feast-config/<feast project>`. For this
 guide the file is `/opt/app-root/src/feast-config/demo`. It points the Feast SDK
 at the registry, online, and offline servers from Step 2, and the SDK signs every
-call with the workbench's OpenShift token.
+call with the workbench's OpenShift token. To learn more, see
+[Connecting a workbench to a feature store][rh-workbench] and
+[Retrieving features for model training][rh-retrieve] in the RHOAI
+documentation.
 
 > **Note:** The workbench form shows example code with the path
 > `/opt/app-root/config/feast_configs/fs_banking.yaml`. In the tested release,
@@ -49,20 +52,12 @@ The red outlines in the screenshots show where to click.
    ![Workbenches tab of the Feature Store Demo project with the Create workbench button highlighted](images/create-workbench-button.png)
 
 2. Enter the name `feast-workbench`. For **Image selection**, choose
-   **Jupyter | Data Science | CPU | Python 3.12**, and keep the newest version
-   in **Version selection**.
+   **Jupyter | Data Science | CPU | Python 3.12**.
 
    ![Create workbench form with the Name and Image selection fields highlighted](images/workbench-name-image.png)
 
-   The image includes the Feast SDK with its MLflow integration, the MLflow
-   client, pandas, and scikit-learn, so the notebooks in this guide need no
-   `pip install`. RHOAI 3.7 marks this image as deprecated, but you can still
-   use it.
-
-   > **Note:** This guide was tested on RHOAI 3.7.0-ea.1 with version 3.5 of the
-   > image, which has Feast SDK 0.64.0. The feature store server runs Feast
-   > 0.68. Older SDK versions work with newer servers for the calls in this
-   > guide.
+   The image includes the Feast SDK, the MLflow client, pandas, and
+   scikit-learn, so the notebooks in this guide need no `pip install`.
 
 3. Scroll down to **Connected feature stores** and click **Select feature
    stores**.
@@ -139,3 +134,6 @@ workbenches** now lists `feast-workbench` in `feature-store-demo`:
 
 Continue with
 [Step 4: Create a feature view and a feature service](../04-create-feature-view-and-service/README.md).
+
+[rh-workbench]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/feature-store-integration-with-workbenches_featurestore#connecting-a-workbench-to-a-feature-store_featurestore
+[rh-retrieve]: https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/latest/html/working_with_machine_learning_features/retrieving-features-for-model-training_featurestore#retrieving-data-science-features_featurestore
