@@ -62,7 +62,7 @@ Follow the six steps in order. Steps 4, 5, and 6 are optional:
 | 1 | [Configure the Feature Store](01-configure-feature-store/README.md) | Component enabled; storage choices understood | RHOAI admin |
 | 2 | [Set up a feature store](02-set-up-feature-store/README.md) | PostgreSQL deployed; feature store created in the dashboard; features visible in the dashboard | RHOAI user (project `admin`) and RHOAI admin for the dashboard, or a project `admin` [with `oc`](02-set-up-feature-store/create-with-oc.md) |
 | 3 | [Create a workbench and use the Feature Store API](03-use-feature-store-api/README.md) | Online, historical, and REST feature reads from a workbench | RHOAI user (project `admin`) |
-| 4 | [Create a feature view and a feature service](04-create-feature-view-and-service/README.md) | A training-only feature view and two feature services that you define: one builds training data, the other also serves online features | RHOAI user (project `admin`) |
+| 4 | [Create a feature view and a feature service](04-create-feature-view-and-service/README.md) | Two feature views and two feature services that you define: one is for training only, the other is loaded into the online store and serves online features | RHOAI user (project `admin`) |
 | 5 | [Monitor the feature store](05-monitor-feature-store/README.md) | Monitoring enabled; Feast metrics queried through Thanos Querier | Cluster admin |
 | 6 | [Track features with MLflow](06-track-features-with-mlflow/README.md) | Training run, model, and features linked in MLflow | Cluster admin, then RHOAI user (project `admin`) |
 
@@ -72,9 +72,10 @@ Follow the six steps in order. Steps 4, 5, and 6 are optional:
   entity, feature views, and data source.
 - A workbench reads the same feature values through the Python SDK and through
   the online feature server REST API.
-- A training-only feature view and two feature services that you define with
-  the SDK build training data, serve online features, and appear in the
-  dashboard, with their lineage.
+- Feature views and feature services that you define with the SDK build
+  training data, load the latest values into the online store, serve online
+  features, and appear in the dashboard, with their lineage and
+  materialization.
 - OpenShift monitoring collects the feature server metrics, and a query to the
   Thanos Querier endpoint returns them.
 - The **Develop & train → Experiments** pages show a training run with the

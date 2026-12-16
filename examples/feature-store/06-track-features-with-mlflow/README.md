@@ -139,8 +139,8 @@ oc exec -n feature-store-demo feast-workbench-0 -c feast-workbench -- \
    [Track_Features_With_MLflow.ipynb](Track_Features_With_MLflow.ipynb) and open
    it, as in [Step 3](../03-use-feature-store-api/README.md#2-upload-and-run-the-notebook).
 2. Click **Run → Run All Cells**. The first code cell prints the versions of
-   the packages that the notebook uses. All of them are in the **Jupyter | Data
-   Science** image.
+   MLflow, the Kubernetes client, and scikit-learn. These packages and the Feast
+   SDK are all in the **Jupyter | Data Science** image.
 
 The notebook prints links to the runs. They use an address inside the cluster,
 so they do not open in your browser. Use the dashboard instead, as shown below.

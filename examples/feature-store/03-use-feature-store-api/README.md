@@ -96,21 +96,21 @@ The red outlines in the screenshots show where to click.
 
 The notebook prints the following results.
 
-Section 2 shows the SDK version, the mounted configuration, and the
-definitions read from the registry: the project `demo`, the entity `driver`, and
-the feature views `driver_hourly_stats` and `driver_hourly_stats_fresh`.
+Section 1 shows the mounted configuration and the definitions read from the
+registry: the project `demo`, the entity `driver`, and the feature views
+`driver_hourly_stats` and `driver_hourly_stats_fresh`.
 
-![Notebook output with the Feast SDK version, the mounted configuration, and the registry contents highlighted](images/notebook-connect-output.png)
+![Notebook output with the mounted configuration and the registry contents highlighted](images/notebook-connect-output.png)
 
-Section 3 shows the latest feature values for drivers 1001, 1002, and 1003:
+Section 2 shows the latest feature values for drivers 1001, 1002, and 1003:
 
 ![Notebook output with the online features table highlighted](images/notebook-online-output.png)
 
-Section 4 shows a training table with one row per driver and timestamp:
+Section 3 shows a training table with one row per driver and timestamp:
 
 ![Notebook output with the historical features training table highlighted](images/notebook-historical-output.png)
 
-Section 5 shows `REST status: 200` and the same online values from the REST
+Section 4 shows `REST status: 200` and the same online values from the REST
 API:
 
 ![Notebook output with REST status 200 and the REST results table highlighted](images/notebook-rest-output.png)
@@ -127,7 +127,6 @@ workbenches** now lists `feast-workbench` in `feature-store-demo`:
 | `FileNotFoundError` for the config file | The feature store is not connected. Edit the workbench, select **demo** under **Connected feature stores**, and restart it. List the mounted files with `ls /opt/app-root/src/feast-config/`. |
 | `demo` is not in the **Select feature stores** list | Check that the `FeatureStore` has the label `feature-store-ui: enabled` and is `Ready`. |
 | Online values are `None` | The online store has no values yet. Run the materialization job from [Step 2](../02-set-up-feature-store/README.md#6-load-the-latest-values-into-the-online-store), or run it again with a new job name, such as `feast-demo-materialize-2`. |
-| Errors that mention protobuf, gRPC, or unknown fields | The SDK and server versions differ too much. Check the server version with `oc exec -n feature-store-demo deploy/feast-demo -c online -- feast version`, install that version with `%pip install "feast==<version>"`, and restart the kernel. |
 | The workbench stays in `Starting` | Look at the pod events: `oc get events -n feature-store-demo --sort-by='.lastTimestamp'`. |
 
 ## Next steps
